@@ -36,6 +36,16 @@ export async function updateCountry(id, country) {
     }
 }
 
+export async function deleteCountry(id) {
+    try {
+        const response = await apiClient.delete(`/countries/${encodeURIComponent(id)}`);
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao excluir país: ', e);
+        throw e;
+    }
+}
+
 export async function getCountryById(id) {
     try {
         const response = await apiClient.get(`/countries/${encodeURIComponent(id)}`);
@@ -74,12 +84,82 @@ export async function getAllDynasties() {
     }
 }
 
+export async function createDynasty(dynasty) {
+    try {
+        const response = await apiClient.post('/dynasties', { dynasty });
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao criar dinastia: ', e);
+        throw e;
+    }
+}
+
+export async function updateDynasty(id, dynasty) {
+    try {
+        const response = await apiClient.put(
+            `/dynasties/${encodeURIComponent(id)}`,
+            { dynasty }
+        );
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao atualizar dinastia: ', e);
+        throw e;
+    }
+}
+
+export async function deleteDynasty(id) {
+    try {
+        const response = await apiClient.delete(`/dynasties/${encodeURIComponent(id)}`);
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao excluir dinastia: ', e);
+        throw e;
+    }
+}
+
 export async function getAllGovernmentTypes() {
     try {
         const response = await apiClient.get('/government_types');
         return response.data;
     } catch (e) {
         console.error('Erro ao ler tipos de governo: ', e);
+        throw e;
+    }
+}
+
+export async function createGovernmentType(governmentType) {
+    try {
+        const response = await apiClient.post('/government_types', {
+            government_type: governmentType,
+        });
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao criar tipo de governo: ', e);
+        throw e;
+    }
+}
+
+export async function updateGovernmentType(id, governmentType) {
+    try {
+        const response = await apiClient.put(
+            `/government_types/${encodeURIComponent(id)}`,
+            { government_type: governmentType }
+        );
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao atualizar tipo de governo: ', e);
+        throw e;
+    }
+}
+
+export async function deleteGovernmentType(id) {
+    try {
+        const response = await apiClient.delete(
+            `/government_types/${encodeURIComponent(id)}`
+        );
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao excluir tipo de governo: ', e);
         throw e;
     }
 }
@@ -111,6 +191,18 @@ export async function updatePoliticalEra(id, politicalEra) {
         return response.data;
     } catch (e) {
         console.error('Erro ao atualizar era política: ', e);
+        throw e;
+    }
+}
+
+export async function deletePoliticalEra(id) {
+    try {
+        const response = await apiClient.delete(
+            `/political_eras/${encodeURIComponent(id)}`
+        );
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao excluir era política: ', e);
         throw e;
     }
 }
@@ -152,6 +244,16 @@ export async function updateFlag(id, flag) {
     }
 }
 
+export async function deleteFlag(id) {
+    try {
+        const response = await apiClient.delete(`/flags/${encodeURIComponent(id)}`);
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao excluir bandeira: ', e);
+        throw e;
+    }
+}
+
 export async function createCapital(capital) {
     try {
         const response = await apiClient.post('/capitals', { capital });
@@ -175,6 +277,16 @@ export async function updateCapital(id, capital) {
     }
 }
 
+export async function deleteCapital(id) {
+    try {
+        const response = await apiClient.delete(`/capitals/${encodeURIComponent(id)}`);
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao excluir capital: ', e);
+        throw e;
+    }
+}
+
 export async function createRuler(ruler) {
     try {
         const response = await apiClient.post('/rulers', { ruler });
@@ -194,6 +306,16 @@ export async function updateRuler(id, ruler) {
         return response.data;
     } catch (e) {
         console.error('Erro ao atualizar líder: ', e);
+        throw e;
+    }
+}
+
+export async function deleteRuler(id) {
+    try {
+        const response = await apiClient.delete(`/rulers/${encodeURIComponent(id)}`);
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao excluir líder: ', e);
         throw e;
     }
 }
@@ -225,6 +347,16 @@ export async function updatePortrait(id, portrait) {
         return response.data;
     } catch (e) {
         console.error('Erro ao atualizar retrato: ', e);
+        throw e;
+    }
+}
+
+export async function deletePortrait(id) {
+    try {
+        const response = await apiClient.delete(`/portraits/${encodeURIComponent(id)}`);
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao excluir retrato: ', e);
         throw e;
     }
 }
@@ -262,6 +394,16 @@ export async function updatePerson(id, person) {
     }
 }
 
+export async function deletePerson(id) {
+    try {
+        const response = await apiClient.delete(`/people/${encodeURIComponent(id)}`);
+        return response.data;
+    } catch (e) {
+        console.error('Erro ao excluir pessoa: ', e);
+        throw e;
+    }
+}
+
 export async function getDynastyById(id) {
     try {
         const response = await apiClient.get(`/dynasties/${encodeURIComponent(id)}`);
@@ -290,5 +432,6 @@ export async function getPoliticalEra(tag, date) {
         return data;
     } catch (e) {
         console.error('Erro ao ler informações do país: ', e);
+        throw e;
     }
 }

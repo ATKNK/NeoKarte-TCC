@@ -6,6 +6,10 @@ import {
     createPoliticalEra,
     createPortrait,
     createRuler,
+    deleteCapital,
+    deleteFlag,
+    deletePoliticalEra,
+    deleteRuler,
     getAllDynasties,
     getAllGovernmentTypes,
     getAllPeople,
@@ -40,6 +44,16 @@ function getRulerPortraitRecord(ruler) {
         ruler.person?.portrait,
         ruler.person?.image,
     ].find((portrait) => portrait && typeof portrait === 'object' && portrait.id != null);
+}
+
+function copyEraDatesToForm(setForm, era, startField, endField) {
+    if (!era?.start_date || !era?.end_date) return;
+
+    setForm((current) => ({
+        ...current,
+        [startField]: String(era.start_date).slice(0, 10),
+        [endField]: String(era.end_date).slice(0, 10),
+    }));
 }
 
 function formatDateRange(startDate, endDate) {
@@ -177,6 +191,16 @@ function CountryViewer() {
     const [isCreatingRuler, setIsCreatingRuler] = useState(false);
     const [createRulerError, setCreateRulerError] = useState('');
     const [createRulerSuccess, setCreateRulerSuccess] = useState('');
+    const [deletingEntity, setDeletingEntity] = useState(null);
+    const selectedFlagEra = politicalEras.find(
+        (era) => String(era.id) === newFlag.political_era_id
+    );
+    const selectedCapitalEra = politicalEras.find(
+        (era) => String(era.id) === newCapital.political_era_id
+    );
+    const selectedRulerEra = politicalEras.find(
+        (era) => String(era.id) === newRuler.political_era_id
+    );
 
     useEffect(() => {
         let isMounted = true;
@@ -336,6 +360,37 @@ function CountryViewer() {
         setCreateEraError('');
     }
 
+    async function refreshPoliticalEras() {
+        const erasResponse = await getPoliticalEras(id);
+        const eras = Array.isArray(erasResponse)
+            ? erasResponse
+            : erasResponse?.political_eras ?? erasResponse?.data;
+        if (!Array.isArray(eras)) {
+            throw new Error('A resposta do servidor não contém uma lista de eras políticas.');
+        }
+        setPoliticalEras(eras);
+    }
+
+    async function handleDeletePoliticalEra(era) {
+        if (!window.confirm(`Deseja excluir a era política "${era.name}"?`)) return;
+
+        setDeletingEntity(`era-${era.id}`);
+        setCreateEraError('');
+        setCreateEraSuccess('');
+        try {
+            await deletePoliticalEra(era.id);
+            if (editingEraId === era.id) resetEraForm();
+            await refreshPoliticalEras();
+            setCreateEraSuccess('Era política excluída com sucesso.');
+        } catch (deleteError) {
+            setCreateEraError(deleteError?.response?.data?.error
+                ?? deleteError?.response?.data?.message
+                ?? (deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir a era política.'));
+        } finally {
+            setDeletingEntity(null);
+        }
+    }
+
     async function handleCreateFlag(event) {
         event.preventDefault();
         const form = event.currentTarget;
@@ -425,6 +480,26 @@ function CountryViewer() {
         setEditingFlagImage('');
         setCreateFlagError('');
         flagFormRef.current?.reset();
+    }
+
+    async function handleDeleteFlag(flag) {
+        if (!window.confirm('Deseja excluir esta bandeira?')) return;
+
+        setDeletingEntity(`flag-${flag.id}`);
+        setCreateFlagError('');
+        setCreateFlagSuccess('');
+        try {
+            await deleteFlag(flag.id);
+            if (editingFlagId === flag.id) resetFlagForm();
+            await refreshPoliticalEras();
+            setCreateFlagSuccess('Bandeira excluída com sucesso.');
+        } catch (deleteError) {
+            setCreateFlagError(deleteError?.response?.data?.error
+                ?? deleteError?.response?.data?.message
+                ?? (deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir a bandeira.'));
+        } finally {
+            setDeletingEntity(null);
+        }
     }
 
     async function handleCreateCapital(event) {
@@ -523,6 +598,26 @@ function CountryViewer() {
         });
         setEditingCapitalId(null);
         setCreateCapitalError('');
+    }
+
+    async function handleDeleteCapital(capital) {
+        if (!window.confirm(`Deseja excluir a capital "${capital.name}"?`)) return;
+
+        setDeletingEntity(`capital-${capital.id}`);
+        setCreateCapitalError('');
+        setCreateCapitalSuccess('');
+        try {
+            await deleteCapital(capital.id);
+            if (editingCapitalId === capital.id) resetCapitalForm();
+            await refreshPoliticalEras();
+            setCreateCapitalSuccess('Capital excluída com sucesso.');
+        } catch (deleteError) {
+            setCreateCapitalError(deleteError?.response?.data?.error
+                ?? deleteError?.response?.data?.message
+                ?? (deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir a capital.'));
+        } finally {
+            setDeletingEntity(null);
+        }
     }
 
     async function handleCreateRuler(event) {
@@ -666,6 +761,27 @@ function CountryViewer() {
         setEditingPortraitImage('');
         setCreateRulerError('');
         rulerFormRef.current?.reset();
+    }
+
+    async function handleDeleteRuler(ruler) {
+        const rulerName = ruler.person?.name ?? 'este líder';
+        if (!window.confirm(`Deseja excluir ${rulerName}?`)) return;
+
+        setDeletingEntity(`ruler-${ruler.id}`);
+        setCreateRulerError('');
+        setCreateRulerSuccess('');
+        try {
+            await deleteRuler(ruler.id);
+            if (editingRulerId === ruler.id) resetRulerForm();
+            await refreshPoliticalEras();
+            setCreateRulerSuccess('Líder excluído com sucesso.');
+        } catch (deleteError) {
+            setCreateRulerError(deleteError?.response?.data?.error
+                ?? deleteError?.response?.data?.message
+                ?? (deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir o líder.'));
+        } finally {
+            setDeletingEntity(null);
+        }
     }
 
     if (isLoading) {
@@ -915,6 +1031,23 @@ function CountryViewer() {
                         </div>
                         <button
                             className='countryViewerSubmitButton'
+                            type='button'
+                            onClick={() => copyEraDatesToForm(
+                                setNewCapital,
+                                selectedCapitalEra,
+                                'start_date',
+                                'end_date'
+                            )}
+                            disabled={
+                                isCreatingCapital ||
+                                !selectedCapitalEra?.start_date ||
+                                !selectedCapitalEra?.end_date
+                            }
+                        >
+                            Mesma data de início/fim
+                        </button>
+                        <button
+                            className='countryViewerSubmitButton'
                             type='submit'
                             disabled={isCreatingCapital || politicalEras.length === 0}
                         >
@@ -1047,6 +1180,23 @@ function CountryViewer() {
                                 />
                             </label>
                         </div>
+                        <button
+                            className='countryViewerSubmitButton'
+                            type='button'
+                            onClick={() => copyEraDatesToForm(
+                                setNewRuler,
+                                selectedRulerEra,
+                                'start',
+                                'end'
+                            )}
+                            disabled={
+                                isCreatingRuler ||
+                                !selectedRulerEra?.start_date ||
+                                !selectedRulerEra?.end_date
+                            }
+                        >
+                            Mesma data de início/fim
+                        </button>
                         {editingPortraitImage && (
                             <div className='countryViewerImageEditPreview'>
                                 <span>Retrato atual</span>
@@ -1152,6 +1302,23 @@ function CountryViewer() {
                                 />
                             </label>
                         </div>
+                        <button
+                            className='countryViewerSubmitButton'
+                            type='button'
+                            onClick={() => copyEraDatesToForm(
+                                setNewFlag,
+                                selectedFlagEra,
+                                'start_date',
+                                'end_date'
+                            )}
+                            disabled={
+                                isCreatingFlag ||
+                                !selectedFlagEra?.start_date ||
+                                !selectedFlagEra?.end_date
+                            }
+                        >
+                            Mesma data de início/fim
+                        </button>
                         {editingFlagImage && (
                             <div className='countryViewerImageEditPreview'>
                                 <span>Bandeira atual</span>
@@ -1197,9 +1364,17 @@ function CountryViewer() {
                                         className='countryViewerSubmitButton'
                                         type='button'
                                         onClick={() => handleEditPoliticalEra(era)}
-                                        disabled={isCreatingEra}
+                                        disabled={isCreatingEra || deletingEntity !== null}
                                     >
                                         Editar era
+                                    </button>
+                                    <button
+                                        className='countryViewerDeleteButton'
+                                        type='button'
+                                        onClick={() => handleDeletePoliticalEra(era)}
+                                        disabled={isCreatingEra || deletingEntity !== null}
+                                    >
+                                        {deletingEntity === `era-${era.id}` ? 'Excluindo...' : 'Excluir era'}
                                     </button>
                                     <p className='countryViewerEraPeriod'>
                                         {formatDateRange(era.start_date, era.end_date)}
@@ -1256,9 +1431,19 @@ function CountryViewer() {
                                                                 className='countryViewerItemEditButton'
                                                                 type='button'
                                                                 onClick={() => handleEditRuler(ruler, era.id)}
-                                                                disabled={isCreatingRuler}
+                                                                disabled={isCreatingRuler || deletingEntity !== null}
                                                             >
                                                                 Editar líder
+                                                            </button>
+                                                        )}
+                                                        {ruler.id != null && (
+                                                            <button
+                                                                className='countryViewerItemDeleteButton'
+                                                                type='button'
+                                                                onClick={() => handleDeleteRuler(ruler)}
+                                                                disabled={isCreatingRuler || deletingEntity !== null}
+                                                            >
+                                                                {deletingEntity === `ruler-${ruler.id}` ? 'Excluindo...' : 'Excluir líder'}
                                                             </button>
                                                         )}
                                                     </div>
@@ -1281,9 +1466,19 @@ function CountryViewer() {
                                                                 className='countryViewerItemEditButton'
                                                                 type='button'
                                                                 onClick={() => handleEditCapital(capital, era.id)}
-                                                                disabled={isCreatingCapital}
+                                                                disabled={isCreatingCapital || deletingEntity !== null}
                                                             >
                                                                 Editar capital
+                                                            </button>
+                                                        )}
+                                                        {hasId && (
+                                                            <button
+                                                                className='countryViewerItemDeleteButton'
+                                                                type='button'
+                                                                onClick={() => handleDeleteCapital(capital)}
+                                                                disabled={isCreatingCapital || deletingEntity !== null}
+                                                            >
+                                                                {deletingEntity === `capital-${capital.id}` ? 'Excluindo...' : 'Excluir capital'}
                                                             </button>
                                                         )}
                                                     </li>
@@ -1308,9 +1503,19 @@ function CountryViewer() {
                                                                 className='countryViewerItemEditButton'
                                                                 type='button'
                                                                 onClick={() => handleEditFlag(flag, era.id)}
-                                                                disabled={isCreatingFlag}
+                                                                disabled={isCreatingFlag || deletingEntity !== null}
                                                             >
                                                                 Editar bandeira
+                                                            </button>
+                                                        )}
+                                                        {typeof flag === 'object' && flag?.id != null && (
+                                                            <button
+                                                                className='countryViewerItemDeleteButton'
+                                                                type='button'
+                                                                onClick={() => handleDeleteFlag(flag)}
+                                                                disabled={isCreatingFlag || deletingEntity !== null}
+                                                            >
+                                                                {deletingEntity === `flag-${flag.id}` ? 'Excluindo...' : 'Excluir bandeira'}
                                                             </button>
                                                         )}
                                                     </div>

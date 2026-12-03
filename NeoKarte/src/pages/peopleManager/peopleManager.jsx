@@ -1,6 +1,12 @@
 import './peopleManager.css';
 import { useEffect, useState } from 'react';
-import { createPerson, getAllDynasties, getAllPeople } from '../../modules/maps/getCountry';
+import {
+    createPerson,
+    deletePerson,
+    getAllDynasties,
+    getAllPeople,
+    updatePerson,
+} from '../../modules/maps/getCountry';
 
 const emptyPerson = {
     name: '',
@@ -29,6 +35,7 @@ function PeopleManager() {
     const [isCreating, setIsCreating] = useState(false);
     const [createError, setCreateError] = useState('');
     const [createSuccess, setCreateSuccess] = useState('');
+    const [deletingId, setDeletingId] = useState(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -81,6 +88,52 @@ function PeopleManager() {
         String(person.name ?? '').toLocaleLowerCase().includes(normalizedName)
     );
     const dynastyNames = Object.fromEntries(dynasties.map((dynasty) => [dynasty.id, dynasty.name]));
+
+    function handleEditPerson(person) {
+        setEditingId(person.id);
+        setNewPerson({
+            name: person.name ?? '',
+            birth: String(person.birth ?? '').slice(0, 10),
+            death: String(person.death ?? '').slice(0, 10),
+            dynasty_id: person.dynasty_id == null ? '' : String(person.dynasty_id),
+            birth_approximate: Boolean(person.birth_approximate),
+            deathdate_approximate: Boolean(person.deathdate_approximate),
+        });
+        setCreateError('');
+        setCreateSuccess('');
+    }
+
+    function resetPersonForm() {
+        setNewPerson(emptyPerson);
+        setEditingId(null);
+        setCreateError('');
+    }
+
+    async function handleDeletePerson(person) {
+        if (!window.confirm(`Deseja excluir "${person.name}"?`)) return;
+
+        setDeletingId(person.id);
+        setCreateError('');
+        setCreateSuccess('');
+        try {
+            await deletePerson(person.id);
+            setCreateSuccess('Pessoa excluída com sucesso.');
+            if (editingId === person.id) resetPersonForm();
+
+            const peopleResponse = await getAllPeople();
+            const updatedPeople = Array.isArray(peopleResponse)
+                ? peopleResponse
+                : peopleResponse?.people ?? peopleResponse?.data;
+            if (!Array.isArray(updatedPeople)) {
+                throw new Error('A resposta do servidor não contém uma lista de pessoas.');
+            }
+            setPeople(updatedPeople);
+        } catch (deleteError) {
+            setCreateError(`Não foi possível excluir a pessoa: ${getErrorMessage(deleteError)}`);
+        } finally {
+            setDeletingId(null);
+        }
+    }
 
     async function handleCreatePerson(event) {
         event.preventDefault();
@@ -179,14 +232,24 @@ function PeopleManager() {
                                             </span>
                                         )}
                                     </div>
-                                    <button
-                                        className='peopleManagerButton'
-                                        type='button'
-                                        onClick={() => handleEditPerson(person)}
-                                        disabled={isCreating}
-                                    >
-                                        Editar
-                                    </button>
+                                    <div className='peopleManagerActions'>
+                                        <button
+                                            className='peopleManagerButton'
+                                            type='button'
+                                            onClick={() => handleEditPerson(person)}
+                                            disabled={isCreating || deletingId !== null}
+                                        >
+                                            Editar
+                                        </button>
+                                        <button
+                                            className='peopleManagerButton peopleManagerDeleteButton'
+                                            type='button'
+                                            onClick={() => handleDeletePerson(person)}
+                                            disabled={isCreating || deletingId !== null}
+                                        >
+                                            {deletingId === person.id ? 'Excluindo...' : 'Excluir'}
+                                        </button>
+                                    </div>
                                 </li>
                             ))}
                             {filteredPeople.length === 0 && (
@@ -197,7 +260,7 @@ function PeopleManager() {
                 </section>
 
                 <section className='peopleManagerCreate'>
-                    <h2>Cadastrar pessoa</h2>
+                    <h2>{editingId === null ? 'Cadastrar pessoa' : 'Editar pessoa'}</h2>
                     <form className='peopleManagerCreateForm' onSubmit={handleCreatePerson}>
                         <label htmlFor='personName'>Nome *</label>
                         <input
@@ -291,8 +354,20 @@ function PeopleManager() {
                         )}
 
                         <button className='peopleManagerButton' type='submit' disabled={isCreating}>
-                            {isCreating ? 'Cadastrando...' : 'Cadastrar pessoa'}
+                            {isCreating
+                                ? editingId === null ? 'Cadastrando...' : 'Salvando...'
+                                : editingId === null ? 'Cadastrar pessoa' : 'Salvar alterações'}
                         </button>
+                        {editingId !== null && (
+                            <button
+                                className='peopleManagerButton peopleManagerCancelButton'
+                                type='button'
+                                onClick={resetPersonForm}
+                                disabled={isCreating}
+                            >
+                                Cancelar edição
+                            </button>
+                        )}
                         {createError && <p className='peopleManagerError' role='alert'>{createError}</p>}
                         {createSuccess && <p className='peopleManagerSuccess' role='status'>{createSuccess}</p>}
                     </form>

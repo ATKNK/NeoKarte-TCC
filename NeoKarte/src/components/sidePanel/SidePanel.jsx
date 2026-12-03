@@ -70,6 +70,7 @@ function FlagImage({ src, alt }) {
 function SidePanel({
     year,
     event,
+    countryStatus = 'idle',
     ...countryData
 }) {
     const {
@@ -162,11 +163,19 @@ function SidePanel({
     }
 
     if (!name) {
+        const statusMessage = {
+            loading: 'Carregando informações do país...',
+            unavailable: 'O país selecionado não existe neste ano.',
+            error: 'Não foi possível carregar as informações do país.'
+        }[countryStatus];
+
         return (
             <div className='sidePanelMain'>
                 <header className='sidePanelYear'>{year}</header>
                 <div className='countryPanel'>
-                    <p>Selecione um País ou Evento</p>
+                    <p role={countryStatus === 'unavailable' ? 'alert' : 'status'}>
+                        {statusMessage || 'Selecione um País ou Evento'}
+                    </p>
                 </div>
             </div>
         )

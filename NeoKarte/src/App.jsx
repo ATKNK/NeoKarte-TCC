@@ -14,6 +14,7 @@ import CountryManager from './pages/countryManager/countryManager';
 import CountryViewer from './pages/countryViewer/countryViewer';
 import PeopleManager from './pages/peopleManager/peopleManager';
 import EventManager from './pages/eventManager/eventManager';
+import DataManager from './pages/dataManager/dataManager';
 import Login from './pages/login/Login';
 import { AuthProvider } from './auth/AuthContext';
 import RequireAuth from './auth/RequireAuth';
@@ -36,6 +37,7 @@ function App() {
                 <Route path="/countries/:id/political_eras" element={<CountryViewer />} />
                 <Route path="/people-manager" element={<PeopleManager />} />
                 <Route path="/event-manager" element={<EventManager />} />
+                <Route path="/data-manager" element={<DataManager />} />
               </Route>
 
               <Route path="*" element={<Navigate to="/" replace />} />

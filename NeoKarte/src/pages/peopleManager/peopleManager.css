@@ -105,6 +105,20 @@
     opacity: 0.7;
 }
 
+.peopleManagerActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.peopleManagerDeleteButton {
+    background-color: #7a1f1f;
+}
+
+.peopleManagerCancelButton {
+    background-color: #5b5141;
+}
+
 .peopleManagerError {
     color: #a32121;
 }

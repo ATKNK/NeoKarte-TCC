@@ -200,6 +200,28 @@
     opacity: 0.7;
 }
 
+.countryViewerDeleteButton,
+.countryViewerItemDeleteButton {
+    align-self: flex-start;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid #7a1f1f;
+    border-radius: 0.25rem;
+    background-color: #7a1f1f;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+}
+
+.countryViewerDeleteButton {
+    padding: 0.6rem 0.85rem;
+}
+
+.countryViewerDeleteButton:disabled,
+.countryViewerItemDeleteButton:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
 .countryViewerItemEditButton {
     align-self: flex-start;
     padding: 0.35rem 0.6rem;

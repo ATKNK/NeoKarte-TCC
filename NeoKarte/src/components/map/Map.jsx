@@ -2,7 +2,6 @@ import React from "react";
 import "./Map.css";
 import maps from "../../modules/maps/mapLoader";
 import { getEventsByYear } from "../../modules/maps/getEvent";
-import { getPoliticalEra } from "../../modules/maps/getCountry";
 import { renderEvent } from "../../modules/maps/renderEvent";
 
 function Map({ year, onCountrySelect, onEventSelect }) {
@@ -35,19 +34,13 @@ function Map({ year, onCountrySelect, onEventSelect }) {
         };
     }, [year]);
 
-    async function handleClick(e) {
+    function handleClick(e) {
         const tag = e.target.closest?.(".country[id]")?.id;
 
         if (!tag) return;
 
-        const politicalEras = await getPoliticalEra(tag, `${year}-11-11`);
-        const politicalEra = politicalEras?.[0];
-
-        if (politicalEra && onCountrySelect) {
-            onCountrySelect({
-                ...politicalEra,
-                tag
-            });
+        if (onCountrySelect) {
+            onCountrySelect(tag);
         }
     }
 

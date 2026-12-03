@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import './countryManager.css';
 import {
     createCountry,
+    deleteCountry,
     getAllCountries,
     updateCountry,
 } from '../../modules/maps/getCountry';
@@ -17,6 +18,7 @@ function CountryManager() {
     const [isCreating, setIsCreating] = useState(false);
     const [createError, setCreateError] = useState('');
     const [createSuccess, setCreateSuccess] = useState('');
+    const [deletingId, setDeletingId] = useState(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -83,6 +85,33 @@ function CountryManager() {
             return;
         }
 
+        async function handleDeleteCountry(country) {
+            if (!window.confirm(`Deseja excluir "${country.name ?? country.full_name ?? country.tag}"?`)) return;
+
+            setDeletingId(country.id);
+            setCreateError('');
+            setCreateSuccess('');
+            try {
+                await deleteCountry(country.id ?? country.tag);
+                setCreateSuccess('País excluído com sucesso.');
+                if (editingId === (country.id ?? country.tag)) resetCountryForm();
+
+                const updatedCountries = await getAllCountries();
+                if (!Array.isArray(updatedCountries)) {
+                    throw new Error('A resposta do servidor não contém uma lista de países.');
+                }
+                setCountries(updatedCountries);
+            } catch (deleteError) {
+                setCreateError(
+                    deleteError?.response?.data?.error
+                    ?? deleteError?.response?.data?.message
+                    ?? (deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir o país.')
+                );
+            } finally {
+                setDeletingId(null);
+            }
+        }
+
         setIsCreating(true);
         try {
             if (editingId === null) {
@@ -103,8 +132,7 @@ function CountryManager() {
                 setError('');
             } catch (refreshError) {
                 setCreateError(
-                    `Country saved, but the list could not be refreshed: ${
-                        refreshError instanceof Error ? refreshError.message : 'Unknown error.'
+                    `Country saved, but the list could not be refreshed: ${refreshError instanceof Error ? refreshError.message : 'Unknown error.'
                     }`
                 );
             }
@@ -113,7 +141,7 @@ function CountryManager() {
                 ?? createRequestError?.response?.data?.message;
             setCreateError(
                 responseMessage
-                    ?? (createRequestError instanceof Error ? createRequestError.message : 'Unknown error.')
+                ?? (createRequestError instanceof Error ? createRequestError.message : 'Unknown error.')
             );
         } finally {
             setIsCreating(false);
@@ -121,11 +149,11 @@ function CountryManager() {
     }
 
     return (
-        <div className='countryManagerMain'>
+        <main className='countryManagerMain'>
             <h1 className='countryManagerTitle'>Country Manager</h1>
             <div className='countryManagerContent'>
 
-                <div className='countryManagerSearch'>
+                <section className='countryManagerSearch' aria-label='Países cadastrados'>
                     <form className='countryManagerSearchForm' onSubmit={(event) => event.preventDefault()}>
                         <label htmlFor='countryTagSearchForm'>Search by Tag</label>
                         <input
@@ -143,16 +171,26 @@ function CountryManager() {
                         <ul className='countryManagerList' aria-live='polite'>
                             {filteredCountries.map((country) => (
                                 <li className='countryManagerItem' key={country.id ?? country.tag}>
-                                    <span className='countryManagerItemTag'>{country.tag}</span>
-                                    <span>{country.name ?? country.full_name ?? country.full_name_local ?? 'Could not get Name'}</span>
+                                    <div className='countryManagerCountryInfo'>
+                                        <strong className='countryManagerItemTag'>{country.tag}</strong>
+                                        <span>{country.name ?? country.full_name ?? country.full_name_local ?? 'Could not get Name'}</span>
+                                    </div>
                                     <div className='countryManagerActions'>
                                         <button
                                             className='countryManagerButton'
                                             type='button'
                                             onClick={() => handleEditCountry(country)}
-                                            disabled={isCreating}
+                                            disabled={isCreating || deletingId !== null}
                                         >
                                             Edit
+                                        </button>
+                                        <button
+                                            className='countryManagerButton countryManagerDeleteButton'
+                                            type='button'
+                                            onClick={() => handleDeleteCountry(country)}
+                                            disabled={isCreating || deletingId !== null}
+                                        >
+                                            {deletingId === (country.id ?? country.tag) ? 'Excluindo...' : 'Excluir'}
                                         </button>
                                         <Link className='countryManagerButton' to={`/countries/${country.id ?? country.tag}`}>Manage</Link>
                                     </div>
@@ -163,9 +201,9 @@ function CountryManager() {
                             )}
                         </ul>
                     )}
-                </div>
+                </section>
 
-                <div className='countryManagerCreate'>
+                <section className='countryManagerCreate'>
                     <h2>{editingId === null ? 'Create country' : 'Edit country'}</h2>
                     <form className='countryManagerCreateForm' onSubmit={handleCreateCountry}>
                         <label htmlFor='countryTag'>Tag:</label>
@@ -214,10 +252,10 @@ function CountryManager() {
                         {createError && <p className='countryManagerError' role='alert'>{createError}</p>}
                         {createSuccess && <p className='countryManagerSuccess' role='status'>{createSuccess}</p>}
                     </form>
-                </div>
+                </section>
 
             </div>
-        </div>
+        </main>
     );
 }
 

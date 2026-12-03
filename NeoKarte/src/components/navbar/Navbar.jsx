@@ -30,6 +30,7 @@ function Navbar() {
                         <Link className='navbarButton' to='/country-manager'>Países</Link>
                         <Link className='navbarButton' to='/people-manager'>Pessoas</Link>
                         <Link className='navbarButton' to='/event-manager'>Eventos</Link>
+                        <Link className='navbarButton' to='/data-manager'>Dados</Link>
                     </>
                 )}
                 {status === 'unauthenticated' && (
